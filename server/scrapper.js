@@ -30,9 +30,14 @@ class Scrapper {
     rejectUnauthorized: false,
   });
 
-  constructor(io) {
+  constructor(io, elastic) {
     this.io = io;
-    io.on("connection", async (socket) => {
+    this.elastic = elastic;
+    this.socketListeners();
+  }
+
+  socketListeners() {
+    this.io.on("connection", async (socket) => {
       this.start();
       socket.on("selectCategoryItem", async (item) => {
         console.log("item", item);
@@ -58,18 +63,30 @@ class Scrapper {
     const htmlBody = await this.request(link, referer);
     fs.writeFile("post.html", htmlBody, () => {});
     const $ = cheerio.load(htmlBody);
-    const vehicleInfoList = $("ul.classifiedInfoList li strong");
+    const vehicleInfoList = $("ul.classifiedInfoList li");
+    const indexName = referer.replace("/", "");
+    let ilanNo = "";
+    const dataToAddToElastic = {};
     for (const info of vehicleInfoList) {
-      const infoText = $(info).text();
-      if (
+      const infoText = $(info).children("strong").text();
+      if (infoText === "İlan No") {
+        ilanNo = $(info).children("span").text();
+      } else if (
         infoText === "Yıl" ||
         infoText === "Renk" ||
         infoText === "Kimden" ||
         infoText === "KM"
       ) {
         // elastic search'e ekleme
+        const data = $(info).children("span").text();
+        dataToAddToElastic[infoText] = data;
       }
     }
+    const addedVehicle = await this.elastic.addVehicle(
+      indexName,
+      ilanNo,
+      dataToAddToElastic
+    );
   }
 
   async getResultsInPage($, referer) {
@@ -77,26 +94,27 @@ class Scrapper {
     for (const r of pageResults) {
       await this.getPostInfo(r.attribs.href, referer);
     }
+    this.elastic.getVehicle();
   }
 
   async startToFetchResults($, referer) {
     this.getResultsInPage($, referer);
-    const navigationButtonsWithoutCurrent = $("ul.pageNaviButtons li a");
-    //navigationButtonsWithoutCurrent.forEach((b) => {});
-  }
-
-  async request(link, referer) {
-    return (
-      await axios.get(this.rootUri + link, {
-        headers: {
-          ...this.headers,
-          Referer: this.rootUri + referer,
-        },
-        httpAgent: this.agent,
-        withCredentials: true,
-        responseType: "text",
-      })
-    ).data;
+    const postCount = $(
+      "div.result-text-sub-group div:nth-child(3) span"
+    ).text();
+    if (+postCount <= 20) {
+      return console.log("post count 20den küçük olduğu için bitti");
+    }
+    for (let i = 20; i < postCount; i += 20) {
+      let $;
+      const link = `${referer}?pagingOffset=${i}`;
+      if (i > 20) {
+        $ = await this.request(link, `${referer}?pagingOffset=${i - 20}`);
+      } else {
+        $ = await this.request(link, `${referer}`);
+      }
+      this.getResultsInPage($, link);
+    }
   }
 
   async getCategory(link, referer) {
@@ -115,6 +133,20 @@ class Scrapper {
       });
     }
     this.io.emit("category", array);
+  }
+
+  async request(link, referer) {
+    return (
+      await axios.get(this.rootUri + link, {
+        headers: {
+          ...this.headers,
+          Referer: this.rootUri + referer,
+        },
+        httpAgent: this.agent,
+        withCredentials: true,
+        responseType: "text",
+      })
+    ).data;
   }
 }
 

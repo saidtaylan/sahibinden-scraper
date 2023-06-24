@@ -48,7 +48,7 @@ class Elastic {
   }
 }
 
-const e = new Elastic();
+/* const e = new Elastic();
 (async () => {
   try {
     const data = await e.search("citroen-c-elysee-1.6-hdi-confort");
@@ -59,5 +59,5 @@ const e = new Elastic();
   } catch (err) {
     console.error(err);
   }
-})();
+})(); */
 export default Elastic;

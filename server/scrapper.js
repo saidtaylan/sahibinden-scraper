@@ -44,13 +44,13 @@ class Scrapper {
           await this.startToFetchResults(resultsPage, item.link);
         }
       });
-      socket.on("startScraping", () => {
-        this.startScraping();
+      socket.on("startScraping", async () => {
+        await this.startScraping();
       });
 
-      socket.on("startFetching", (index) => {
+      socket.on("startFetching", async (index) => {
         console.log("index", index);
-        this.fetching(index);
+        await this.fetching(index);
       });
     });
   }
@@ -148,9 +148,11 @@ class Scrapper {
     const htmlBody = await this.request(link, referer);
     const $ = cheerio.load(htmlBody);
     const categories = $("div#searchCategoryContainer ul li a");
+    console.log("categories", categories);
     if (categories.length === 0) {
       return $;
     }
+    console.log("selam");
     const array = [];
     for (const category of categories) {
       array.push({
@@ -158,6 +160,7 @@ class Scrapper {
         link: category.attribs.href,
       });
     }
+    console.log("merhaba");
     this.io.emit("category", array);
   }
 

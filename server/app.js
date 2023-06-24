@@ -10,9 +10,9 @@ const io = new Server(httpServer, {
   },
 });
 
-io.on("connection", (socket) => {
+io.on("connection", () => {
   console.log("socket started");
 });
 const elastic = new Elastic();
-const scrapper = new Scrapper(io, elastic);
+new Scrapper(io, elastic);
 httpServer.listen(3000);

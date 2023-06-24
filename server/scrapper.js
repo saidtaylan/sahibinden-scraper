@@ -38,83 +38,110 @@ class Scrapper {
 
   socketListeners() {
     this.io.on("connection", async (socket) => {
-      this.start();
       socket.on("selectCategoryItem", async (item) => {
-        console.log("item", item);
         const resultsPage = await this.getCategory(item.link, item.referer);
         if (resultsPage) {
-          this.io.emit("resultsListed");
           await this.startToFetchResults(resultsPage, item.link);
         }
       });
-      socket.on("featuresSelected", (features) => {});
+      socket.on("startScraping", () => {
+        this.startScraping();
+      });
+
+      socket.on("startFetching", (index) => {
+        console.log("index", index);
+        this.fetching(index);
+      });
     });
   }
 
-  async start() {
+  async startScraping() {
     try {
       await this.getCategory("/otomobil", "");
-    } catch (err) {
-      console.error("err", err);
-    }
+    } catch (err) {}
   }
 
-  async getPostInfo(link, referer) {
+  async fetching(index) {
+    this.io.emit("results", await this.elastic.search(index));
+  }
+
+  async getPostInfo(link, slug) {
+    const referer = "/" + slug;
     const htmlBody = await this.request(link, referer);
-    fs.writeFile("post.html", htmlBody, () => {});
     const $ = cheerio.load(htmlBody);
     const vehicleInfoList = $("ul.classifiedInfoList li");
-    const indexName = referer.replace("/", "");
     let ilanNo = "";
     const dataToAddToElastic = {};
+    dataToAddToElastic["Fiyat"] = parseInt(
+      $("div.classifiedInfo h3")
+        .text()
+        .replace(".", "")
+        .replace("TL", "")
+        .trim()
+    );
+    dataToAddToElastic["Link"] = link;
     for (const info of vehicleInfoList) {
       const infoText = $(info).children("strong").text();
-      if (infoText === "İlan No") {
+      if (infoText === "Ağır Hasar Kayıtlı") {
+        if ($(info).children("span").text() === "Evet") {
+          return;
+        }
+      } else if (infoText === "İlan No") {
         ilanNo = $(info).children("span").text();
       } else if (
         infoText === "Yıl" ||
-        infoText === "Renk" ||
-        infoText === "Kimden" ||
+        infoText === "Vites" ||
         infoText === "KM"
       ) {
-        // elastic search'e ekleme
-        const data = $(info).children("span").text();
+        let data = $(info).children("span").text();
+        data = data.replace(".", "");
+        data = data.trim();
+        if (!isNaN(data)) {
+          data = parseInt(data);
+        }
         dataToAddToElastic[infoText] = data;
       }
     }
     const addedVehicle = await this.elastic.addVehicle(
-      indexName,
+      slug,
       ilanNo,
       dataToAddToElastic
     );
+    console.log("addedVehicle", addedVehicle);
   }
 
-  async getResultsInPage($, referer) {
-    const pageResults = $(".searchResultsItem td:first-child a");
+  async getResultsInPage($, slug) {
+    const pageResults = $(
+      "tr.searchResultsItem:not(.searchResultsPromoSuper) > td:first-child a:first-child"
+    );
     for (const r of pageResults) {
-      await this.getPostInfo(r.attribs.href, referer);
+      await this.getPostInfo(r.attribs.href, slug);
     }
-    this.elastic.getVehicle();
   }
 
   async startToFetchResults($, referer) {
-    this.getResultsInPage($, referer);
-    const postCount = $(
-      "div.result-text-sub-group div:nth-child(3) span"
-    ).text();
+    const slug = referer.replace("/", "");
+    await this.getResultsInPage($, slug);
+    const postCount = parseInt(
+      $("div.result-text-sub-group div:nth-child(3) span").text().split(" ")[0]
+    );
     if (+postCount <= 20) {
-      return console.log("post count 20den küçük olduğu için bitti");
+      this.io.emit("results", await this.elastic.search(slug));
     }
     for (let i = 20; i < postCount; i += 20) {
-      let $;
+      let $$;
+      let a;
       const link = `${referer}?pagingOffset=${i}`;
       if (i > 20) {
-        $ = await this.request(link, `${referer}?pagingOffset=${i - 20}`);
+        a = await this.request(link, `${referer}?pagingOffset=${i - 20}`);
+        $$ = cheerio.load(a);
       } else {
-        $ = await this.request(link, `${referer}`);
+        a = await this.request(link, `${referer}`);
+        $$ = cheerio.load(a);
       }
-      this.getResultsInPage($, link);
+      await this.getResultsInPage($$, slug);
     }
+    this.io.emit("results", await this.elastic.search(slug));
   }
 
   async getCategory(link, referer) {
@@ -122,7 +149,6 @@ class Scrapper {
     const $ = cheerio.load(htmlBody);
     const categories = $("div#searchCategoryContainer ul li a");
     if (categories.length === 0) {
-      console.log("girdi");
       return $;
     }
     const array = [];

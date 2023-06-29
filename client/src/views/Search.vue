@@ -1,74 +1,66 @@
 <script setup>
-import { ref } from 'vue';
-import { io } from 'socket.io-client'
+import { ref } from "vue"
+import * as composable from "../composables/Search.js"
+import { Tabs, Tab } from "flowbite-vue"
 
-const socket = io('http://localhost:3000')
 
-const results = ref([])
+const { selectCategory,
+  categories,
+  vehicleType,
+  process,
+  startScraping,
+  startFetching } = composable
 
-socket.on('results', (hits) => {
-  console.log('hits', hits)
-  results.value = hits
-})
+const activeTab = ref('scraping')
 
-const selections = ref([])
 
-const categories = ref([])
-
-const process = ref({})
-
-const selectCategoryItem = (event) => {
-  let referer;
-  if (selections.value.length === 0) {
-    referer = '/kategori/otomobil'
-  }
-  referer = selections.value[selections.value.length - 1]
-  selections.value.push(event.target.value)
-  socket.emit('selectCategoryItem', { link: event.target.value, referer })
-}
-
-socket.on('category', (category) => {
-  categories.value.push(category)
-})
-
-const startScraping = () => {
-  process.value.hasStarted = true
-  process.value.type = true
-  socket.emit("startScraping")
-}
-
-const startFetching = () => {
-  process.value.hasStarted = true
-  process.value.type = false
-}
 </script>
 
 <template>
-  <div v-show="!process.hasStarted" class="flex flex-col items-center justify-center gap-6">
-    <button class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-full" @click="startScraping">Araç
-      taramayı başlat</button>
-    <div class="flex gap-4">
-      <button class="bg-yellow-500 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded-full"
-        @click="startFetching">Kayıtlı modeli sorgula</button>
-      <input type="text" id="fetching-index" />
-    </div>
-  </div>
-  <div class="flex items-center justify-center gap-2">
-    <div class="flex flex-col gap-2">
-      <template v-for="category in categories">
-        <select @change="(event) => selectCategoryItem(event)">
-          <option disabled selected value="">Birini seçin</option>
-          <option v-for="item in category" :value="item.link">{{ item.title }}</option>
-        </select>
-      </template>
-    </div>
+  <div class="flex justify-evenly  items-center h-screen w-screen px-10">
+    <div>
+      <div class="">
+        <tabs variant="underline" v-model="activeTab" class="p-5">
+          <tab name="scraping" title="Araç Tarama">
+            <div class="mx-auto w-1/2">
+              <select @change="(event) => startScraping(event)">
+                <option disabled selected>Araç tipi</option>
+                <option value="otomobil">Otomobil</option>
+                <option value="arazi-suv-pickup">SUV</option>
+              </select>
+            </div>
+          </tab>
+          <tab name="fetching" title="Araç Sorgulama" class="w-96">
+            <p class="text-gray-500 dark:text-gray-400">Daha önceden taradığınız ve henüz listenizen silmediğiniz
+              bir
+              aracın adını girerek sonuçları görüntüleyebilirsiniz.</p>
+            <div class="mx-auto w-1/2 flex justify-center items-center gap-x-1">
+              <input placeholder="Araç model girin..." type="text" id="fetching-index" class="h-10" />
+              <button class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-1 px-4 h-10"
+                @click="() => startFetching()">Sorgula
+              </button>
+            </div>
+          </tab>
+        </tabs>
+      </div>
 
-    <div class="flex flex-col w-[600]px h-screen">
-      <div v-for="result in results">
-        <a :href="'https://sahibinden.com' + result._source.Link">
-          Km: {{ result._source.KM }} | Yıl: {{ result._source.Yıl }} | Fiyat: {{ result._source.Fiyat }}
-        </a>
+      <div class="flex items-center justify-center gap-2 flex-col w-1/2" v-if="process.type">
+        <h2 class="text-4xl font-extrabold dark:text-white">Kategori Seçimi</h2>
+        <div class="flex flex-col gap-2">
+          <template v-for="category in categories">
+            <select @change="(event) => selectCategory(vehicleType, event)">
+              <option disabled selected>Birini seçin</option>
+              <option v-for="item in category" :value="item.link">{{ item.title }}</option>
+            </select>
+          </template>
+        </div>
       </div>
     </div>
+    <button type="button"
+      class="text-white bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 hover:bg-gradient-to-br focus:ring-4 focus:outline-none focus:ring-blue-300 dark:focus:ring-blue-800 font-medium rounded-lg text-sm px-5 py-2.5 text-center mr-2 mb-2">
+      <router-link :to="{ name: 'results' }">
+        Son sonuçları gör
+      </router-link>
+    </button>
   </div>
 </template>

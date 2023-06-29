@@ -1,18 +1,24 @@
-import { createServer } from "http";
-import { Server } from "socket.io";
-import Scrapper from "./scrapper.js";
+import express from "express";
+import Scraper from "./scraper.js";
 import Elastic from "./elastic.js";
+import cors from "cors";
+import Controller from "./controller.js";
+import errorMiddleware from "./middlewares/error.js";
+import { config } from "./config/index.js";
 
-const httpServer = createServer();
-const io = new Server(httpServer, {
-  cors: {
-    origin: "*",
-  },
-});
+const app = express();
+app.use(cors());
+app.use(express.json());
 
-io.on("connection", () => {
-  console.log("socket started");
-});
+config();
+
 const elastic = new Elastic();
-new Scrapper(io, elastic);
-httpServer.listen(3000);
+const scraper = new Scraper(elastic);
+const router = express.Router();
+app.use(router);
+new Controller(router, elastic, scraper);
+app.use(errorMiddleware);
+
+app.listen(3000, () => {
+  console.log("Server Started on port 3000");
+});

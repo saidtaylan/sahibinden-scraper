@@ -10,7 +10,8 @@ class Elastic {
   });
 
   async addVehicle(index, id, body) {
-    return this.client.create({
+    console.log("id", id);
+    await this.client.create({
       index,
       id,
       body,
@@ -31,7 +32,7 @@ class Elastic {
       await this.client.search({
         index,
         body: {
-          size: 15,
+          size: 50,
           query: {
             function_score: {
               query: { match_all: {} },
@@ -40,7 +41,7 @@ class Elastic {
                   script_score: {
                     script: {
                       source:
-                        "(doc['KM'].value * -0.6 + doc['Yıl'].value * 0.3 + doc['Fiyat'].value * -0.3) * -1",
+                        "(doc['KM'].value * -0.55 + doc['Yıl'].value * 0.25 + doc['Fiyat'].value * -0.4) + 100000000",
                     },
                   },
                 },

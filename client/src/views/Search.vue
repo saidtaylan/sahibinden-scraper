@@ -9,14 +9,24 @@ const { selectCategory,
   vehicleType,
   process,
   startScraping,
-  startFetching } = composable
-
+  startFetching, getResults, listenSocket, postCount, scrapedPostCount, error } = composable
 const activeTab = ref('scraping')
+listenSocket()
 
 
 </script>
 
 <template>
+  <div v-show="error" class="w-full bg-red-700 rounded-lg flex justify-center items-center text-white">
+    <span v-if="error === 'cf'">Sorgu, SAHİBİNDEN tarafından engellendi. Sırasıyla aşağıdaki çözümleri deneyin:
+      <ol>
+        <li>1. SAHİBİNDEN çerezlerini tekrar kopyalayıp tekrar
+          deneyin</li>
+        <li>2. SAHİBİNDEN hesabınıza tekrar giriş yapıp çerezleri daha sonra kopyalayın.</li>
+        <li>3. İnternetinizi değiştirip 2. adımı tekrarlayın</li>
+      </ol>
+    </span>
+  </div>
   <div class="flex justify-evenly  items-center h-screen w-screen px-10">
     <div>
       <div class="">
@@ -53,6 +63,7 @@ const activeTab = ref('scraping')
               <option v-for="item in category" :value="item.link">{{ item.title }}</option>
             </select>
           </template>
+          <button class="bg-blue-500 hover:bg-blue-700 text-white font-bold p-1" @click="() => getResults()">Ara</button>
         </div>
       </div>
     </div>
@@ -62,5 +73,9 @@ const activeTab = ref('scraping')
         Son sonuçları gör
       </router-link>
     </button>
+  </div>
+  <div v-if="postCount > 0" class="flex flex-col items-center justify-center mt-6">
+    <span class="text-blue-600">{{ postCount }} araç bulundu(Ağır hasarlı dahil)</span>
+    <span class="text-orange-500">{{ scrapedPostCount }} (ağır hasarsız) araç tarandı</span>
   </div>
 </template>

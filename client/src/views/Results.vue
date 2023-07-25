@@ -11,7 +11,7 @@
                 <table-head-cell class="flex justify-end">Link</table-head-cell>
             </table-head>
             <table-body>
-                <table-row v-for="result in store.getResults">
+                <table-row v-for="(result, index) in store.getResults">
                     <table-cell>{{ result._source.Fiyat }}</table-cell>
                     <table-cell>{{ result._source.KM }}</table-cell>
                     <table-cell>{{ result._source.Yıl }}</table-cell>

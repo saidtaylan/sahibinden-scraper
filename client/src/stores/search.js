@@ -21,7 +21,7 @@ export const useSearchStore = defineStore("search", {
   actions: {
     setResults(results) {
       this.results = results;
-      localStorage.setItem("results", JSON.stringify(this.results));
+      localStorage.setItem("results", JSON.stringify(this.results.reverse()));
     },
     setVehicle(value) {
       this.vehicle = value;

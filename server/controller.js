@@ -3,6 +3,7 @@ import { vehicleQueryModel, platformCookieModel } from "./models/query.js";
 import { hashPassword, comparePasswords, signJWT } from "./helpers/auth.js";
 import { authenticate } from "./middlewares/authentication.js";
 import { parseCookies } from "./helpers/cookies.js";
+import { asyncTimeout } from "./helpers/utils.js";
 
 class Controller {
   constructor(router, elastic, scraper) {
@@ -18,7 +19,7 @@ class Controller {
     this.router.route("/signin").post(this.signin.bind(this));
     this.router.route("/signup").post(this.signup.bind(this));
     this.router
-      .route("/get-category")
+      .route("/categories")
       .post(authenticate, this.getCategory.bind(this));
     this.router.route("/fetch/:slug").get(authenticate, this.fetch.bind(this));
     this.router
@@ -29,7 +30,7 @@ class Controller {
   }
 
   home(req, res, next) {
-    res.end("Sahibinden scraper home");
+    res.end("Home");
   }
 
   async setCookie(req, res, next) {
@@ -111,14 +112,34 @@ class Controller {
     try {
       const userId = req.user.id;
       const cookie = await platformCookieModel.findOne({ user: userId });
-      const isSuccessful = await this.scraper.startToScrapeResults(
+      const scraped = await this.scraper.startToScrapeResults(
         req.body.link,
         req.body.referer,
         parseCookies(JSON.parse(cookie.cookie))
       );
-      if (isSuccessful) {
+      if (scraped.success) {
         const slug = req.body.link.replace("/", "");
+        if (scraped.isOnePage) {
+          await asyncTimeout(5000);
+          const results = (await this.elastic.search(slug)).hits;
+          console.log(
+            "İşlem başarıyla sonlandı. Sonuç sayısı -> ",
+            results.length
+          );
+          const savedScrapy = new vehicleQueryModel({
+            vehicle: slug,
+            user: userId,
+            count: results.length,
+          });
+          await savedScrapy.save();
+          res.status(200);
+          return res.send(results);
+        }
         const results = (await this.elastic.search(slug)).hits;
+        console.log(
+          "İşlem başarıyla sonlandı. Sonuç sayısı -> ",
+          results.length
+        );
         const savedScrapy = new vehicleQueryModel({
           vehicle: slug,
           user: userId,
@@ -129,6 +150,7 @@ class Controller {
         res.send(results);
       }
     } catch (error) {
+      console.log("error", error);
       next(error);
     }
   }

@@ -1,5 +1,6 @@
 <script setup>
 import { RouterView } from 'vue-router'
+import Header from './components/header.vue';
 import { useUserStore } from './stores/user.js';
 const userStore = useUserStore();
 userStore.startControl()
@@ -8,6 +9,7 @@ userStore.startControl()
 
 <template>
   <div class="relative">
+    <Header />
     <RouterView />
   </div>
 </template>

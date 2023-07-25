@@ -4,7 +4,7 @@
             <div class="max-w-screen-md">
                 <h2 class="mb-4 text-4xl tracking-tight font-extrabold text-gray-900 dark:text-white">Sahibinden'deki
                     (gönlünüze) en
-                    uygun aracı bulun HGASDHGDASHGDGHn</h2>
+                    uygun aracı bulun</h2>
                 <div class="flex flex-col space-y-4 sm:flex-row sm:space-y-0 sm:space-x-4">
                     <router-link :to="{ name: 'search' }"
                         class="inline-flex ring-gray-300 ring-2 items-center justify-center px-4 py-2.5 text-base font-medium text-center text-gray-900 bg-primary-700 rounded-lg hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 dark:focus:ring-primary-900">

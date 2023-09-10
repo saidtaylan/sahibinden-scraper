@@ -8,6 +8,7 @@
                 <table-head-cell>Fiyat</table-head-cell>
                 <table-head-cell>KM</table-head-cell>
                 <table-head-cell>Yıl</table-head-cell>
+                <table-head-cell>Vites</table-head-cell>
                 <table-head-cell class="flex justify-end">Link</table-head-cell>
             </table-head>
             <table-body>
@@ -15,6 +16,7 @@
                     <table-cell>{{ result._source.Fiyat }}</table-cell>
                     <table-cell>{{ result._source.KM }}</table-cell>
                     <table-cell>{{ result._source.Yıl }}</table-cell>
+                    <table-cell>{{ result._source.Vites }}</table-cell>
                     <table-cell>
                         <a :href="'https://www.sahibinden.com' + result._source.Link" target="_blank"
                             class="font-medium text-blue-600 dark:text-blue-500 hover:underline">Gör</a>

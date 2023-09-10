@@ -170,16 +170,6 @@ class Scraper {
           },
           Referer: this.rootUri + referer,
         },
-        httpAgent: this.agent,
-        proxy: {
-          protocol: "http",
-          port: "3128",
-          host: "ip172-18-0-141-cjfifa8gftqg00fm1e10-3128.direct.labs.play-with-docker.com",
-          auth: {
-            username: "root",
-            password: "1234",
-          },
-        },
         withCredentials: true,
       });
       // send special error message to client if cloudflare detect us
